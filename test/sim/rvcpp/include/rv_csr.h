@@ -73,10 +73,10 @@ public:
 		minstret = 0;
 		minstreth = 0;
 		mcountinhibit = 0x5;
-		mstatus = 0;
+		mstatus = 0x1800; // mpp = 3
 		mie = 0;
 		mip = 0;
-		mtvec = 0;
+		mtvec = 0x80000000u; // Match testbench MTVEC_INIT
 		mscratch = 0;
 		mepc = 0;
 		mcause = 0;

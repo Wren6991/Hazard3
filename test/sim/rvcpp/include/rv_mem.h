@@ -4,6 +4,7 @@
 #include <optional>
 #include <tuple>
 #include <cassert>
+#include <cerrno>
 #include <vector>
 #include <cstdio>
 #include <unistd.h>
