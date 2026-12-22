@@ -18,6 +18,12 @@ ux_t RVCSR::get_effective_xip() {
 		(irq_e ? MIP_MEIP : 0);
 }
 
+// Writable fields of mstatus: tw, mprv, mpie and mie, plus mpp, which holds
+// only 3 (M) or 0 (U), taken from the MSB of the written value (as Hazard3)
+static ux_t legalise_mstatus(ux_t data) {
+	return (data & 0x00220088u) | (data & 0x1000u ? 0x1800u : 0u);
+}
+
 void RVCSR::step(uint64_t cycles) {
 	uint64_t mcycle_64 = ((uint64_t)mcycleh << 32) | mcycle;
 	uint64_t minstret_64 = ((uint64_t)minstreth << 32) | minstret;
@@ -41,8 +47,8 @@ void RVCSR::step(uint64_t cycles) {
 	}
 	if (pending_write_addr) {
 		switch (*pending_write_addr) {
-			case CSR_MSTATUS:        mstatus        = pending_write_data;               break;
-			case CSR_MIE:            mie            = pending_write_data;               break;
+			case CSR_MSTATUS:        mstatus        = legalise_mstatus(pending_write_data); break;
+			case CSR_MIE:            mie            = pending_write_data & 0x888u;      break;
 			case CSR_MTVEC:          mtvec          = pending_write_data & 0xfffffffdu; break;
 			case CSR_MSCRATCH:       mscratch       = pending_write_data;               break;
 			case CSR_MEPC:           mepc           = pending_write_data & 0xfffffffeu; break;
@@ -52,7 +58,7 @@ void RVCSR::step(uint64_t cycles) {
 			case CSR_MCYCLEH:        mcycleh        = pending_write_data;               break;
 			case CSR_MINSTRET:       minstret       = pending_write_data;               break;
 			case CSR_MINSTRETH:      minstreth      = pending_write_data;               break;
-			case CSR_MCOUNTINHIBIT:  mcountinhibit  = pending_write_data & 0x7u;        break;
+			case CSR_MCOUNTINHIBIT:  mcountinhibit  = pending_write_data & 0x5u;        break;
 
 			case CSR_HAZARD3_MSLEEP: hazard3_msleep = pending_write_data & 0x7u;        break;
 
@@ -87,7 +93,7 @@ std::optional<ux_t> RVCSR::read(uint16_t addr, bool side_effect) {
 		case CSR_MISA:           return 0x40901107u; // RV32IMABCX + U
 		case CSR_MHARTID:        return 0;
 		case CSR_MARCHID:        return 0x1b;        // Hazard3
-		case CSR_MIMPID:         return 0x12345678u; // Match testbench value
+		case CSR_MIMPID:         return 0x810200a0u; // Match testbench value: v1.2.0 prerelease, eco_version = 4'ha
 		case CSR_MVENDORID:      return 0xdeadbeefu; // Match testbench value
 		case CSR_MCONFIGPTR:     return 0x9abcdef0u; // Match testbench value
 
@@ -154,9 +160,6 @@ bool RVCSR::write(uint16_t addr, ux_t data, uint op) {
 	// writability immediately.
 	switch (addr) {
 		case CSR_MISA:           break;
-		case CSR_MHARTID:        break;
-		case CSR_MARCHID:        break;
-		case CSR_MIMPID:         break;
 
 		case CSR_MSTATUS:        break;
 		case CSR_MIE:            break;
